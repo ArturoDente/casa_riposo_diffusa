@@ -578,3 +578,13 @@ a { color: inherit; }
 
 /* status swaps (request sent -> volunteer coming) */
 .status, .notice, .alert-banner { animation: popIn 0.3s ease both; }
+
+/* sentinel neighbours */
+.sentinels { gap: 0.4em; }
+.sent-list { list-style: none; margin: 0.2em 0 0; padding: 0; display: flex; flex-direction: column; gap: 0.5em; }
+.sent-list li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 0.7em; padding: 0.7em; border-radius: var(--r); background: var(--white); border: 1px solid var(--rule); animation: popIn 0.3s ease both; }
+.sent-avatar { width: 2.4em; height: 2.4em; border-radius: 50%; display: grid; place-items: center; background: #0f6e6a; color: #fff; font-weight: 700; font-size: 0.9em; }
+.sent-text { display: flex; flex-direction: column; gap: 0.15em; }
+.sent-btn { min-height: 2.4em; padding: 0.35em 0.8em; font-size: 0.85em; }
+.elder.hc .sent-list li { border: 2px solid #fff; }
+.elder.hc .sent-avatar { background: #ffd400; color: #000; }

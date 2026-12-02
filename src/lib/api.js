@@ -22,6 +22,7 @@ export const ENDPOINTS = {
   request: '/request',
   requests: '/requests',
   requestDone: '/request/done',
+  sentinelle: '/sentinelle',
 }
 
 async function call(path, { method = 'GET', query, body, ms = 8000 } = {}) {
@@ -133,6 +134,7 @@ export async function login(email, password) {
   saveSession(user)
   homeCache = null
   homePromise = null
+  sentCache = null
   return { ok: true, ...toSession(user) }
 }
 
@@ -297,4 +299,56 @@ export function useCities() {
     })
   }, [])
   return cities
+}
+
+// ---------- sentinel neighbours (angioletti) ----------
+// GET /sentinelle?user_id=1 -> [{ id, name, surname, status_note, contact, ... }]
+// Only the safe fields below are kept in the app.
+const DEMO_SENTINELLE = [
+  { id: 3, name: 'Giulia', surname: 'Bianchi', note: 'Vicina di pianerottolo di Maria, disponibile la sera.', contact: 'giulia.bianchi@example.org' },
+]
+
+function safeSentinel(x) {
+  return {
+    id: x.id,
+    name: x.name || '',
+    surname: x.surname || '',
+    note: x.status_note || x.note || '',
+    contact: x.contact || '',
+  }
+}
+
+export async function getSentinelle(userId = currentUserId()) {
+  if (!LIVE) return DEMO_SENTINELLE
+  try {
+    const r = await call(ENDPOINTS.sentinelle, { query: { user_id: userId }, ms: 6000 })
+    const list = Array.isArray(r) ? r : r.sentinelle || []
+    return list.map(safeSentinel)
+  } catch {
+    return DEMO_SENTINELLE
+  }
+}
+
+let sentCache = null
+const sentListeners = new Set()
+let sentLoading = false
+export function useSentinelle() {
+  const [list, setList] = useState(sentCache)
+  useEffect(() => {
+    sentListeners.add(setList)
+    if (!sentCache && !sentLoading) {
+      sentLoading = true
+      getSentinelle().then((l) => {
+        sentCache = l
+        sentLoading = false
+        sentListeners.forEach((fn) => fn(l))
+      })
+    }
+    return () => sentListeners.delete(setList)
+  }, [])
+  return list // null while loading
+}
+
+export function resetSentinelle() {
+  sentCache = null
 }

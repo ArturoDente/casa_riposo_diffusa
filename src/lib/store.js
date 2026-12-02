@@ -390,3 +390,12 @@ export function applyUser(user) {
     return s
   })
 }
+
+export function setAngelName(name) {
+  const me = state.guests.find((g) => g.id === ELDER_ID)
+  if (!me || me.angel === name) return
+  update((s) => {
+    s.guests = s.guests.map((g) => (g.id === ELDER_ID ? { ...g, angel: name } : g))
+    return s
+  })
+}

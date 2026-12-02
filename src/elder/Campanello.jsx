@@ -5,6 +5,7 @@ import { useT } from '../lib/i18n'
 import { canListen, listen } from '../lib/speech'
 import { Mic, Check, Arrow } from '../lib/icons'
 import { ScreenHeader } from './ui'
+import Sentinelle from './Sentinelle'
 
 // The Call Bell: one tap to ask the neighbourhood for a hand.
 export default function Campanello() {
@@ -53,6 +54,7 @@ export default function Campanello() {
   return (
     <>
       <ScreenHeader title={t('bell.title')} speakText={`${t('bell.lead')} ${options.join(', ')}.`} />
+      <Sentinelle />
       <p className="lead">{t('bell.lead')}</p>
 
       <ul className="choices">

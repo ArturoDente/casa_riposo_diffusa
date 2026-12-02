@@ -2,6 +2,11 @@
 import { useStore } from './store'
 
 const en = {
+  'sent.title': 'Your guardian angels',
+  'sent.sub': 'Neighbours who look out for you.',
+  'sent.write': 'Write',
+  'sent.call': 'Call',
+  'sent.none': 'No guardian angel yet. Your coordinator will pair you with one.',
   'login.title': 'Welcome',
   'login.sub': 'Sign in to see your day and your neighbourhood network.',
   'login.user': 'Email',
@@ -212,6 +217,11 @@ const en = {
 }
 
 const it = {
+  'sent.title': 'I tuoi angioletti',
+  'sent.sub': 'I vicini che si prendono cura di te.',
+  'sent.write': 'Scrivi',
+  'sent.call': 'Chiama',
+  'sent.none': 'Ancora nessun angioletto. Il coordinatore te ne assegnerà uno.',
   'login.title': 'Benvenuto',
   'login.sub': 'Accedi per vedere la tua giornata e la tua rete di quartiere.',
   'login.user': 'Email',
