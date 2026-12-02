@@ -601,3 +601,26 @@ a { color: inherit; }
 .sos-cancel { margin-top: 0.3em; }
 .spinner-red { border-color: rgb(183 28 28 / 0.25); border-top-color: #b71c1c; }
 .sos-msg { font-size: 20px; font-weight: 700; background: rgb(0 0 0 / 0.18); padding: 8px 12px; border-radius: 8px; }
+
+/* SOS screen v3: light background so the bright red 112 button stands out */
+.sos-screen { background: var(--paper); color: var(--ink); }
+.sos-head h1 { color: #c40000; }
+.sos-x { border-color: var(--ink); color: var(--ink); }
+.sos-chip { border-color: var(--ink); color: var(--ink); background: var(--white); }
+.sos-chip.is-on { background: var(--ink); color: #fff; }
+.sos-write textarea { border: 2px solid var(--ink); }
+.sos-mic { border-color: var(--ink); color: var(--ink); background: var(--white); }
+.sos-err { background: var(--red-soft); color: #8f1a1a; }
+.sos-main { background: var(--ink); color: #fff; font-size: 1.15em; min-height: 3.6em; }
+.sos-cancel { color: var(--ink); border-color: var(--rule); background: var(--white); }
+.sos-112 {
+  display: flex; align-items: center; justify-content: center; gap: 0.5em; width: 100%;
+  min-height: 4.2em; border-radius: var(--r); border: 0;
+  background: #ff1a1a; color: #fff; font: inherit; font-size: 1.35em; font-weight: 700; text-decoration: none;
+  box-shadow: 0 6px 18px rgb(255 26 26 / 0.35);
+}
+.sos-112 svg { width: 1.3em; height: 1.3em; }
+.spinner-red { border-color: rgb(255 255 255 / 0.35); border-top-color: #fff; }
+.elder.hc .sos-screen { background: #000; color: #fff; }
+.elder.hc .sos-chip, .elder.hc .sos-mic, .elder.hc .sos-cancel { background: #000; color: #fff; border-color: #fff; }
+.elder.hc .sos-main { background: #ffd400; color: #000; }

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useStore, raiseEmergency, ELDER_ID } from '../lib/store'
 import { useT } from '../lib/i18n'
 import { canListen, listen } from '../lib/speech'
-import { Phone, Close, Mic } from '../lib/icons'
+import { Close, Mic, Phone } from '../lib/icons'
 import { useClosing } from './ui'
 
 // Round SOS button: opens the emergency screen, so a pocket tap sends nothing.
@@ -83,7 +83,7 @@ export function SosSheet({ onClose }) {
             {busy && <span className="spinner spinner-red" aria-hidden="true" />}
             {busy ? t('sending') : t('sos.send')}
           </button>
-          <a className="sos-second" href="tel:112">
+          <a className="sos-112" href="tel:112">
             <Phone /> {t('sos.call')}
           </a>
           <button className="sos-cancel" onClick={close} disabled={busy}>
@@ -96,7 +96,7 @@ export function SosSheet({ onClose }) {
             {result === 'sent' ? t('sos.sentTo', { angel: me.angel }) : t('sos.notSent')}
           </p>
           <p className="sos-quote">“{msg}”</p>
-          <a className="sos-main" href="tel:112">
+          <a className="sos-112" href="tel:112">
             <Phone /> {t('sos.call')}
           </a>
           <button className="sos-cancel" onClick={close}>
