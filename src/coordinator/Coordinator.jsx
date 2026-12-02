@@ -142,7 +142,6 @@ export default function Coordinator({ onLogout }) {
               <button className="cbtn cbtn-ghost-white" onClick={() => setEmergency(e.id, 'closed')}>
                 {t('co.sosClose')}
               </button>
-              <span className="small">{t('co.sos112')}</span>
             </div>
           </section>
         )
