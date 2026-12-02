@@ -1,15 +1,14 @@
-// Shared demo store.
-// Everything lives in localStorage so the elder app and the coordinator
-// dashboard, opened in two browser windows, update each other live.
-// BACKEND: replace load/save/subscribe with Supabase calls later.
-// Keep the same function names and the screens will not need changes.
+// App state. The screen state lives here (and in localStorage, so two windows
+// stay in sync in demo mode). Every real action is also sent to n8n through
+// api.js: check-in, help requests, SOS and scam reports.
 
 import { useSyncExternalStore } from 'react'
 import { notifyN8n } from './n8n'
+import { postCheckin, postRequest, postRequestDone } from './api'
 
-const KEY = 'crd-state-v6'
+const KEY = 'crd-state-v7'
 export const CHECKIN_DEADLINE = '13:00'
-export const ELDER_ID = 'rosa'
+export const ELDER_ID = 'p1' // Maria Rossi, user_id 1 in Supabase
 
 function todayAt(hhmm) {
   const [h, m] = hhmm.split(':').map(Number)
@@ -30,63 +29,41 @@ function seed() {
     clockOverride: null, // "HH:MM" to simulate the time in the demo
     guests: [
       {
-        id: 'rosa',
-        name: 'Rosa Bianchi',
+        id: 'p1',
+        name: 'Maria Rossi',
         address: 'Via dei Glicini 8',
         city: 'Roma',
         block: 'Isolato 4',
         family: { name: 'Anna', rel: 'daughter' },
-        angel: 'Luca',
+        angel: 'Giulia',
         lastCheckIn: null,
         paused: false,
         escalationStep: -1,
       },
       {
-        id: 'giuseppe',
-        name: 'Giuseppe Conti',
+        id: 'p2',
+        name: 'Giuseppe Esposito',
         address: 'Via del Tufo 3',
         city: 'Roma',
         block: 'Isolato 2',
-        family: { name: 'Marco', rel: 'grandson' },
-        angel: 'Sara',
+        family: { name: 'Paolo', rel: 'son' },
+        angel: 'Giulia',
         lastCheckIn: todayAt('08:41'),
         paused: false,
         escalationStep: -1,
       },
-      {
-        id: 'maria',
-        name: 'Maria Esposito',
-        address: 'Piazza dei Tigli 1',
-        city: 'Roma',
-        block: '',
-        family: { name: 'Paolo', rel: 'son' },
-        angel: 'Luca',
-        lastCheckIn: todayAt('10:12'),
-        paused: false,
-        escalationStep: -1,
-      },
-      {
-        id: 'franco',
-        name: 'Franco Neri',
-        address: 'Via delle Rose 21',
-        city: 'Roma',
-        block: 'Isolato 4',
-        family: { name: 'Elena', rel: 'daughter' },
-        angel: 'Sara',
-        lastCheckIn: null,
-        paused: true,
-        escalationStep: -1,
-      },
     ],
+    coordinator: 'Marco',
+    checkinSync: null, // 'sent' | 'failed' | 'demo'
     requests: [
       {
         id: 'r0',
-        guestId: 'giuseppe',
-        text: 'Un passaggio in Comune giovedì',
+        guestId: 'p2',
+        text: 'Mi servirebbe una mano a portare su la spesa.',
         createdAt: todayAt('08:55'),
         status: 'accepted',
-        volunteer: 'Sara',
-        eta: 'giovedì alle 9:30',
+        volunteer: 'Giulia',
+        eta: 'eta.15',
       },
     ],
     scams: [],
@@ -96,8 +73,8 @@ function seed() {
     rosaWeekBase: 1,
     neighbours: [
       { id: 'luca', name: 'Luca B.', count: 5 },
-      { id: 'maria', name: 'Maria E.', count: 4 },
-      { id: 'giuseppe', name: 'Giuseppe C.', count: 3 },
+      { id: 'teresa', name: 'Teresa M.', count: 4 },
+      { id: 'giuseppe', name: 'Giuseppe E.', count: 3 },
       { id: 'franca', name: 'Franca D.', count: 2 },
       { id: 'sergio', name: 'Sergio T.', count: 1 },
     ],
@@ -215,6 +192,14 @@ const patchGuest = (id, fn) =>
 
 export function checkIn(id) {
   notifyN8n('checkin', { guest: guestInfo(id) })
+  if (id === ELDER_ID) {
+    postCheckin().then((r) =>
+      update((s) => {
+        s.checkinSync = r.ok && !r.demo ? 'sent' : null // stay quiet until /checkin exists
+        return s
+      }),
+    )
+  }
   update((s) => {
     s.guests = s.guests.map((g) => (g.id === id ? { ...g, lastCheckIn: new Date().toISOString(), escalationStep: -1 } : g))
     const today = new Date().toDateString()
@@ -280,9 +265,18 @@ export function setClock(value) {
 
 export function sendRequest(guestId, text) {
   notifyN8n('help_request', { guest: guestInfo(guestId), request: text })
+  const id = uid()
   update((s) => {
-    s.requests.unshift({ id: uid(), guestId, text, createdAt: new Date().toISOString(), status: 'open' })
+    s.requests.unshift({ id, guestId, text, createdAt: new Date().toISOString(), status: 'open' })
     return s
+  })
+  postRequest('help', text).then((r) => {
+    if (r && r.id != null) {
+      update((s) => {
+        s.requests = s.requests.map((x) => (x.id === id ? { ...x, serverId: r.id } : x))
+        return s
+      })
+    }
   })
 }
 
@@ -296,6 +290,8 @@ export function acceptRequest(id, volunteer, eta) {
 }
 
 export function closeRequest(id) {
+  const r = state.requests.find((x) => x.id === id)
+  if (r && r.serverId != null) postRequestDone(r.serverId)
   update((s) => {
     s.requests = s.requests.map((r) => (r.id === id ? { ...r, status: 'done' } : r))
     return s
@@ -304,6 +300,7 @@ export function closeRequest(id) {
 
 export function reportScam(guestId, kind) {
   notifyN8n('scam_report', { guest: guestInfo(guestId), kind })
+  postRequest('scam', kind)
   update((s) => {
     s.scams.unshift({ id: uid(), guestId, kind, createdAt: new Date().toISOString(), status: 'new' })
     return s
@@ -353,6 +350,7 @@ export function setLocation(patch) {
 // SOS: alerts family, neighbour on watch and coordinator. 112 is always offered first.
 export function raiseEmergency(guestId) {
   notifyN8n('sos', { guest: guestInfo(guestId) })
+  postRequest('sos', 'SOS: richiesta di aiuto urgente')
   update((s) => {
     if (!s.emergencies.some((e) => e.guestId === guestId && e.status !== 'closed')) {
       s.emergencies.unshift({ id: uid(), guestId, createdAt: new Date().toISOString(), status: 'open' })
@@ -364,6 +362,31 @@ export function raiseEmergency(guestId) {
 export function setEmergency(id, status) {
   update((s) => {
     s.emergencies = s.emergencies.map((e) => (e.id === id ? { ...e, status } : e))
+    return s
+  })
+}
+
+// Fill the guest's details from n8n's GET /home "user" object.
+const REL = { figlia: 'daughter', figlio: 'son', nipote: 'grandson' }
+export function applyUser(user) {
+  if (!user) return
+  update((s) => {
+    s.guests = s.guests.map((g) => {
+      if (g.id !== ELDER_ID) return g
+      const fam = Array.isArray(user.family) && user.family[0]
+      return {
+        ...g,
+        name: [user.name, user.surname].filter(Boolean).join(' ') || g.name,
+        city: user.city || g.city,
+        block: user.block ?? g.block,
+        address: user.address ?? g.address,
+        angel: user.angioletto?.name || g.angel,
+        family: fam ? { name: fam.name, rel: REL[fam.relation] || fam.relation || 'daughter' } : g.family,
+        paused: typeof user.paused === 'boolean' ? user.paused : g.paused,
+        lastCheckIn: user.last_checkin && isToday(user.last_checkin) ? user.last_checkin : g.lastCheckIn,
+      }
+    })
+    if (user.city) s.settings = { ...s.settings, city: user.city }
     return s
   })
 }

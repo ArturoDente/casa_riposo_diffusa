@@ -20,10 +20,10 @@ import {
 } from '../lib/store'
 import { useT } from '../lib/i18n'
 import { familyLabel } from '../elder/ui'
-import { House } from '../lib/icons'
 import { N8N_URL } from '../lib/n8n'
+import { LIVE, getOpenRequests, postRequestDone } from '../lib/api'
 
-export default function Coordinator() {
+export default function Coordinator({ onLogout }) {
   const s = useStore()
   const t = useT()
   const [, tick] = useState(0)
@@ -32,8 +32,25 @@ export default function Coordinator() {
     return () => clearInterval(id)
   }, [])
 
+  // With n8n: the Guardian Angel's open requests come from GET /requests
+  const [serverReq, setServerReq] = useState(null)
+  useEffect(() => {
+    if (!LIVE) return
+    let alive = true
+    const load = () => getOpenRequests().then((r) => alive && r && setServerReq(r))
+    load()
+    const id = setInterval(load, 10000)
+    return () => {
+      alive = false
+      clearInterval(id)
+    }
+  }, [])
+
   const byId = Object.fromEntries(s.guests.map((g) => [g.id, g]))
-  const openReq = s.requests.filter((r) => r.status !== 'done')
+  const openReqAll = s.requests.filter((r) => r.status !== 'done')
+  // when n8n answers, requests it already knows are shown from the server list only
+  const openReq = serverReq ? openReqAll.filter((r) => r.serverId == null) : openReqAll
+  const TYPE = { help: t('nav.bell'), sos: 'SOS', scam: t('kind.anti-truffe') }
   const sosList = s.emergencies.filter((e) => e.status !== 'closed')
   const missed = s.guests.filter((g) => guestStatus(g, s) === 'missed')
   const count = (st) => s.guests.filter((g) => guestStatus(g, s) === st).length
@@ -46,16 +63,21 @@ export default function Coordinator() {
   ]
 
   return (
-    <div className="coord" lang={t.lang}>
+    <div className="coord screen app-enter" lang={t.lang}>
       <header className="coord-top">
         <div className="brand">
-          <House />
+          <img src="./logo.png" alt="" width="40" height="40" />
           <div>
             <p className="brand-name">Casa Riposo Diffusa</p>
             <p className="muted small">{t('co.sub')}</p>
           </div>
         </div>
         <div className="row">
+          {onLogout && (
+            <button className="cbtn cbtn-quiet" onClick={onLogout}>
+              {t('logout')}
+            </button>
+          )}
           <span className="muted small">{t('co.deadline', { time: CHECKIN_DEADLINE })}</span>
           <div className="seg seg-2 seg-mini" role="radiogroup" aria-label="Language">
             {['en', 'it'].map((c) => (
@@ -80,7 +102,7 @@ export default function Coordinator() {
           <button className="cbtn" onClick={() => setClock(null)}>{t('co.realBtn')}</button>
           <button className="cbtn" onClick={() => setClock('10:30')}>{t('co.sim', { time: '10:30' })}</button>
           <button className="cbtn" onClick={() => setClock('13:05')}>{t('co.sim', { time: '13:05' })}</button>
-          <button className="cbtn" onClick={() => clearCheckIn(ELDER_ID)}>{t('co.rosaMissed')}</button>
+          <button className="cbtn" onClick={() => clearCheckIn(ELDER_ID)}>{t('co.rosaMissed', { name: byId[ELDER_ID]?.name.split(' ')[0] })}</button>
           <button className="cbtn" onClick={addGrowthDay}>{t('co.grow')}</button>
           <button className="cbtn cbtn-quiet" onClick={resetDemo}>{t('co.reset')}</button>
           <span className="small muted">n8n: {N8N_URL ? t('co.n8nOn') : t('co.n8nOff')}</span>
@@ -180,7 +202,22 @@ export default function Coordinator() {
 
         <section className="panel">
           <h2>{t('co.bell')}</h2>
-          {openReq.length === 0 && <p className="muted">{t('co.noReq')}</p>}
+          {serverReq &&
+            serverReq.map((r) => (
+              <div key={'srv' + r.id} className="srv-req">
+                <p className="item-title">{r.notes}</p>
+                <p className="muted small">
+                  {[r.user, TYPE[r.type] || r.type, r.date && hhmm(r.date)].filter(Boolean).join(' · ')}
+                </p>
+                <button
+                  className="cbtn cbtn-ink"
+                  onClick={() => postRequestDone(r.id).then(() => setServerReq((l) => l.filter((x) => x.id !== r.id)))}
+                >
+                  {t('co.complete')}
+                </button>
+              </div>
+            ))}
+          {openReq.length === 0 && !(serverReq && serverReq.length) && <p className="muted">{t('co.noReq')}</p>}
           <ul className="feed">
             {openReq.map((r) => (
               <li key={r.id} className={r.status === 'open' ? 'is-new' : ''}>

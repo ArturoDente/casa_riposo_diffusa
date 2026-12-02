@@ -2,12 +2,14 @@ import { useState } from 'react'
 import { useStore, setSettings, setPaused, setLocation, ELDER_ID } from '../lib/store'
 import { speak, canSpeak } from '../lib/speech'
 import { useT } from '../lib/i18n'
+import { useCities } from '../lib/api'
 import { Speaker } from '../lib/icons'
 import { ScreenHeader, familyLabel } from './ui'
 
 function WhereILive() {
   const s = useStore()
   const t = useT()
+  const cities = useCities()
   const [city, setCity] = useState(s.settings.city || '')
   const [block, setBlock] = useState(s.settings.block || '')
   const [msg, setMsg] = useState('')
@@ -22,7 +24,12 @@ function WhereILive() {
       <h2 className="sect-title">{t('geo.title')}</h2>
       <div className="field">
         <label htmlFor="city">{t('geo.city')}</label>
-        <input id="city" value={city} onChange={(e) => { setCity(e.target.value); setMsg('') }} autoComplete="address-level2" aria-required="true" />
+        <select id="city" value={city} onChange={(e) => { setCity(e.target.value); setMsg('') }} aria-required="true">
+          <option value="">{t('geo.city')}…</option>
+          {cities.map((c) => (
+            <option key={c.id} value={c.name}>{c.name}</option>
+          ))}
+        </select>
       </div>
       <div className="field">
         <label htmlFor="block">{t('geo.block')}</label>
@@ -48,7 +55,7 @@ function Toggle({ on, onChange, labelOn, labelOff }) {
   )
 }
 
-export default function Impostazioni() {
+export default function Impostazioni({ onLogout }) {
   const s = useStore()
   const t = useT()
   const me = s.guests.find((g) => g.id === ELDER_ID)
@@ -150,11 +157,16 @@ export default function Impostazioni() {
             <dd>{t('set.angel')}</dd>
           </div>
           <div>
-            <dt>Giulia</dt>
+            <dt>{s.coordinator}</dt>
             <dd>{t('set.coord')}</dd>
           </div>
         </dl>
       </section>
+      {onLogout && (
+        <button className="btn btn-line btn-block" onClick={onLogout}>
+          {t('logout')}
+        </button>
+      )}
     </>
   )
 }

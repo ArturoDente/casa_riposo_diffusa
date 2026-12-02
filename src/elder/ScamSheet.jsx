@@ -3,20 +3,23 @@ import { reportScam, ELDER_ID } from '../lib/store'
 import { scamKinds } from '../lib/content'
 import { useT } from '../lib/i18n'
 import { Close, Phone, Shield, Arrow } from '../lib/icons'
+import { useClosing } from './ui'
 
 // Anti-scam shield: always one tap away, from every screen.
 export default function ScamSheet({ onClose }) {
   const t = useT()
+  const [closing, close] = useClosing(onClose, 240)
   const [sent, setSent] = useState(false)
+  const [busy, setBusy] = useState(null)
 
   return (
-    <div className="sheet-backdrop" role="dialog" aria-modal="true" aria-labelledby="scam-title">
+    <div className={`sheet-backdrop ${closing ? 'is-closing' : ''}`} onClick={(e) => e.target === e.currentTarget && close()} role="dialog" aria-modal="true" aria-labelledby="scam-title">
       <div className="sheet">
         <div className="sheet-head">
           <h1 id="scam-title">
             <Shield /> {t('scam.title')}
           </h1>
-          <button className="icon-btn" onClick={onClose} aria-label={t('close')}>
+          <button className="icon-btn" onClick={close} aria-label={t('close')}>
             <Close />
           </button>
         </div>
@@ -29,13 +32,17 @@ export default function ScamSheet({ onClose }) {
                 <li key={k}>
                   <button
                     className="choice"
-                    onClick={() => {
+                    disabled={!!busy}
+                    onClick={async () => {
+                      setBusy(k)
                       reportScam(ELDER_ID, k)
+                      await new Promise((r) => setTimeout(r, 600))
+                      setBusy(null)
                       setSent(true)
                     }}
                   >
                     <span>{k}</span>
-                    <Arrow />
+                    {busy === k ? <span className="spinner spinner-dark" aria-hidden="true" /> : <Arrow />}
                   </button>
                 </li>
               ))}
@@ -49,7 +56,7 @@ export default function ScamSheet({ onClose }) {
             <a className="btn btn-danger btn-block btn-tall" href="tel:112">
               <Phone /> {t('scam.112')}
             </a>
-            <button className="btn btn-line btn-block" onClick={onClose}>
+            <button className="btn btn-line btn-block" onClick={close}>
               {t('scam.back')}
             </button>
           </div>

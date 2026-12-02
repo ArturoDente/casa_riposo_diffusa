@@ -13,6 +13,13 @@ export default function Campanello() {
   const open = s.requests.find((r) => r.guestId === ELDER_ID && r.status !== 'done')
   const [listening, setListening] = useState(false)
   const [heard, setHeard] = useState('')
+  const [sending, setSending] = useState(null)
+  const send = async (text) => {
+    setSending(text)
+    await new Promise((r) => setTimeout(r, 700))
+    sendRequest(ELDER_ID, text)
+    setSending(null)
+  }
   const options = helpOptions(t.lang)
 
   const startVoice = () => {
@@ -23,7 +30,8 @@ export default function Campanello() {
 
   if (open) {
     const accepted = open.status === 'accepted'
-    const status = accepted ? t('bell.accepted', { name: open.volunteer, eta: t(open.eta) }) : t('bell.waiting')
+    const angel = s.guests.find((g) => g.id === ELDER_ID)?.angel || ''
+    const status = accepted ? t('bell.accepted', { name: open.volunteer, eta: t(open.eta) }) : t('bell.waiting', { angel })
     return (
       <>
         <ScreenHeader title={t('bell.title')} speakText={`${open.text}. ${status}`} />
@@ -50,9 +58,9 @@ export default function Campanello() {
       <ul className="choices">
         {options.map((o) => (
           <li key={o}>
-            <button className="choice" onClick={() => sendRequest(ELDER_ID, o)}>
+            <button className="choice" onClick={() => send(o)} disabled={!!sending}>
               <span>{o}</span>
-              <Arrow />
+              {sending === o ? <span className="spinner spinner-dark" aria-label={t('sending')} /> : <Arrow />}
             </button>
           </li>
         ))}
@@ -66,8 +74,9 @@ export default function Campanello() {
           {heard && (
             <>
               <p className="heard">“{heard}”</p>
-              <button className="btn btn-ok btn-block" onClick={() => sendRequest(ELDER_ID, heard)}>
-                {t('bell.sendThis')}
+              <button className="btn btn-ok btn-block" onClick={() => send(heard)} disabled={!!sending}>
+                {sending === heard && <span className="spinner" aria-hidden="true" />}
+                {sending === heard ? t('sending') : t('bell.sendThis')}
               </button>
             </>
           )}

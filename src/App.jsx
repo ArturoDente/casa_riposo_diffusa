@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react'
 import ElderApp from './elder/ElderApp'
 import Coordinator from './coordinator/Coordinator'
-import { useT } from './lib/i18n'
+import Login from './Login'
+import { getSession, logout, refreshHome } from './lib/api'
 
 // Hash routing works on GitHub Pages without server config.
-// #anziano      -> elder app (open on a phone or a narrow window)
-// #coordinatore -> coordinator dashboard
+// #anziano -> guest app · #coordinatore -> dashboard. Both need a login.
 function useHash() {
   const [hash, setHash] = useState(window.location.hash)
   useEffect(() => {
@@ -16,21 +16,32 @@ function useHash() {
   return hash
 }
 
+const routeFor = (role) => (role === 'ospite' ? '#anziano' : '#coordinatore')
+
 export default function App() {
   const hash = useHash()
-  const t = useT()
-  if (/^#\/?anziano/.test(hash)) return <ElderApp />
-  if (/^#\/?coordinatore/.test(hash)) return <Coordinator />
+  const [session, setSession] = useState(getSession)
 
-  return (
-    <main className="landing" lang={t.lang}>
-      <h1>{t('land.title')}</h1>
-      <p className="lead">{t('land.lead')}</p>
-      <div className="landing-links">
-        <a className="btn btn-ink btn-tall" href="#anziano">{t('land.elder')}</a>
-        <a className="btn btn-line btn-tall" href="#coordinatore">{t('land.coord')}</a>
-      </div>
-      <p className="muted small">{t('land.note')}</p>
-    </main>
-  )
+  const signOut = () => {
+    logout()
+    setSession(null)
+    window.location.hash = ''
+  }
+
+  if (!session) {
+    return (
+      <Login
+        onDone={(s) => {
+          setSession(s)
+          refreshHome()
+          window.location.hash = routeFor(s.role)
+        }}
+      />
+    )
+  }
+
+  const want = routeFor(session.role)
+  const view = /^#\/?coordinatore/.test(hash) ? '#coordinatore' : /^#\/?anziano/.test(hash) ? '#anziano' : want
+  if (view === '#coordinatore' && session.role !== 'ospite') return <Coordinator onLogout={signOut} />
+  return <ElderApp onLogout={signOut} />
 }

@@ -1,8 +1,9 @@
 import { useStore, toggleJoin, sendCongrats } from '../lib/store'
-import { Badges, useActivityList } from './Feed'
+import { Badges, useActivityList, useGroups } from './Feed'
 import { useT } from '../lib/i18n'
 import { Check } from '../lib/icons'
-import { ScreenHeader } from './ui'
+import { ScreenHeader, Skeleton } from './ui'
+import { useHome } from '../lib/api'
 
 // Weekly board: only the top 3 are shown, nobody is ever shown last.
 function WeekBoard() {
@@ -45,10 +46,48 @@ function WeekBoard() {
   )
 }
 
-export default function Attivita() {
+function Groups({ openPage }) {
+  const t = useT()
+  const groups = useGroups()
+  if (!groups.length) return null
+  return (
+    <section className="sect">
+      <h2 className="sect-title">{t('groups.title')}</h2>
+      <ul className="news">
+        {groups.map((g) => (
+          <li key={g.id}>
+            <span className="ntitle">{g.title}</span>
+            {g.description && <span>{g.description}</span>}
+            {g.link && (
+              <button className="more" onClick={() => openPage(g.link, g.title)}>
+                {t('groups.open')}
+              </button>
+            )}
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+export default function Attivita({ openPage }) {
   const s = useStore()
   const t = useT()
   const list = useActivityList()
+  const home = useHome()
+  if (!home) {
+    return (
+      <>
+        <ScreenHeader title={t('act.title')} speakText="" />
+        <div className="sect" aria-busy="true">
+          <Skeleton lines={3} />
+        </div>
+        <div className="sect">
+          <Skeleton lines={3} />
+        </div>
+      </>
+    )
+  }
 
   return (
     <>
@@ -64,6 +103,11 @@ export default function Attivita() {
             {a.item && <Badges item={a.item} />}
             {a.where && <p>{a.where}</p>}
             {a.with && <p className="muted">{a.with}</p>}
+            {a.link && (
+              <button className="more" onClick={() => openPage(a.link, a.title)}>
+                {t('news.open')}
+              </button>
+            )}
             <button
               className={`btn btn-block ${joined ? 'btn-ok' : 'btn-ink'}`}
               onClick={() => toggleJoin(a.id)}
@@ -75,6 +119,7 @@ export default function Attivita() {
           </section>
         )
       })}
+      <Groups openPage={openPage} />
       <WeekBoard />
     </>
   )

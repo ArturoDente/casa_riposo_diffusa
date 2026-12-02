@@ -1,5 +1,7 @@
-import { useState } from 'react'
-import { useStore, ELDER_ID } from '../lib/store'
+import { useEffect, useState } from 'react'
+import { useStore, ELDER_ID, applyUser } from '../lib/store'
+import { useHome } from '../lib/api'
+import { ALMANAC_URL } from '../lib/almanac'
 import { useT } from '../lib/i18n'
 import { Sun, Bell, People, Gear, Shield } from '../lib/icons'
 import Almanacco from './Almanacco'
@@ -24,19 +26,33 @@ function greetingKey() {
   return 'greet.evening'
 }
 
-export default function ElderApp() {
+export default function ElderApp({ onLogout }) {
   const s = useStore()
   const t = useT()
   const me = s.guests.find((g) => g.id === ELDER_ID)
-  const [tab, setTab] = useState('almanacco')
+  const [tab, setTabRaw] = useState('almanacco')
+  const [dir, setDir] = useState('fwd')
+  const setTab = (next) => {
+    if (next === tab) return
+    const i = TABS.findIndex((x) => x.id === tab)
+    const j = TABS.findIndex((x) => x.id === next)
+    setDir(j > i ? 'fwd' : 'back')
+    setTabRaw(next)
+    window.scrollTo({ top: 0, behavior: 'instant' })
+  }
   const [scamOpen, setScamOpen] = useState(false)
   const [sosOpen, setSosOpen] = useState(false)
-  const [almanacOpen, setAlmanacOpen] = useState(false)
+  const [page, setPage] = useState(null) // { url, title } shown in the in-app viewer
+  const home = useHome()
+  useEffect(() => {
+    if (home?.user) applyUser(home.user)
+  }, [home])
+  const openPage = (url, title) => setPage({ url: url || ALMANAC_URL, title })
   const Current = TABS.find((x) => x.id === tab).C
 
   return (
     <div className="elder-stage">
-      <div className={`elder ${s.settings.contrast ? 'hc' : ''}`} data-size={s.settings.textSize} lang={t.lang}>
+      <div className={`elder app-enter ${s.settings.contrast ? 'hc' : ''}`} data-size={s.settings.textSize} lang={t.lang}>
         <header className="elder-top">
           <p className="hello">
             {t(greetingKey())}, <strong>{me.name.split(' ')[0]}</strong>
@@ -46,8 +62,8 @@ export default function ElderApp() {
           </button>
         </header>
 
-        <main className="elder-main">
-          <Current go={setTab} openAlmanac={() => setAlmanacOpen(true)} />
+        <main className={`elder-main screen slide-${dir}`} key={tab}>
+          <Current go={setTab} openPage={openPage} onLogout={onLogout} />
           <p className="safety">{t('safety')}</p>
         </main>
 
@@ -68,7 +84,7 @@ export default function ElderApp() {
         </nav>
 
         {scamOpen && <ScamSheet onClose={() => setScamOpen(false)} />}
-        {almanacOpen && <AlmanacViewer onClose={() => setAlmanacOpen(false)} />}
+        {page && <AlmanacViewer url={page.url} title={page.title} onClose={() => setPage(null)} />}
         {sosOpen && <SosSheet onClose={() => setSosOpen(false)} />}
       </div>
     </div>

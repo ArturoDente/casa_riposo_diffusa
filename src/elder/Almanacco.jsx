@@ -2,20 +2,20 @@ import { useEffect } from 'react'
 import { useStore, checkInIfNeeded, hhmm, isToday, toggleJoin, ELDER_ID } from '../lib/store'
 import { almanacFor } from '../lib/content'
 import { useT } from '../lib/i18n'
-import { useAlmanac } from '../lib/almanac'
+import { useHome } from '../lib/api'
 import { Check, Arrow, Sun } from '../lib/icons'
-import { ScreenHeader } from './ui'
+import { ScreenHeader, Skeleton } from './ui'
 import Geranio from './Geranio'
 import { AlertBanner, NewsList, useActivityList } from './Feed'
 
 // Opening the app IS the daily check-in. Nothing extra to remember.
-export default function Almanacco({ go, openAlmanac }) {
+export default function Almanacco({ go, openPage }) {
   const s = useStore()
   const t = useT()
   const me = s.guests.find((g) => g.id === ELDER_ID)
   const a = almanacFor(t.lang)
-  const wp = useAlmanac()
-  const live = wp.status === 'live' ? wp.data : null
+  const home = useHome()
+  const live = home?.almanac || null
   const next = useActivityList()[0]
   const joined = s.joined.includes(next.id)
   const sos = s.emergencies.find((e) => e.guestId === ELDER_ID && e.status !== 'closed')
@@ -27,7 +27,7 @@ export default function Almanacco({ go, openAlmanac }) {
 
   const checkedIn = isToday(me.lastCheckIn)
   const body = live
-    ? [live.title + '.', live.intro, ...live.sections.map((x) => `${x.heading}. ${x.body}`)]
+    ? [live.title + '.', live.excerpt || '']
     : [`${t('alm.proverb')}: ${a.proverb}`, `${t('alm.recipe')}: ${a.recipe.title}. ${a.recipe.text}`]
   const speakText = [
     `${a.weekday} ${a.day} ${a.month}.`,
@@ -39,7 +39,7 @@ export default function Almanacco({ go, openAlmanac }) {
     <>
       <ScreenHeader title={t('alm.title')} speakText={speakText} />
 
-      <AlertBanner />
+      <AlertBanner openPage={openPage} />
 
       {sos && (
         <div className="notice notice-sos" role="status">
@@ -56,6 +56,8 @@ export default function Almanacco({ go, openAlmanac }) {
           <p>
             <strong>{t('alm.checked', { time: hhmm(me.lastCheckIn) })}</strong>{' '}
             {t('alm.checkedSub', { family: me.family.name, angel: me.angel })}
+            {s.checkinSync === 'sent' && <span className="sync"> {t('sync.sent')}</span>}
+            {s.checkinSync === 'failed' && <span className="sync sync-bad"> {t('sync.failed')}</span>}
           </p>
         </div>
       )}
@@ -86,24 +88,29 @@ export default function Almanacco({ go, openAlmanac }) {
       </header>
       {a.saint && <p className="saint">{t('alm.saint', { saint: a.saint })}</p>}
 
-      {wp.status === 'loading' && <p className="muted">{t('alm.loading')}</p>}
+      {!home && (
+        <div className="sect" aria-busy="true" aria-label={t('alm.loading')}>
+          <Skeleton lines={3} />
+          <Skeleton lines={2} />
+        </div>
+      )}
 
-      <section className="sect almanac-card">
+      {home && <section className="sect almanac-card">
         <p className="label">{t('alm.viewerTitle')}</p>
         {live ? (
           <>
             <h2 className="wp-title">{live.title}</h2>
-            {live.intro && <p>{live.intro}</p>}
+            {live.excerpt && <p>{live.excerpt}</p>}
           </>
         ) : (
-          wp.status === 'fallback' && <p className="proverb">{a.proverb}</p>
+          home && <p className="proverb">{a.proverb}</p>
         )}
-        <button className="btn btn-ink btn-block btn-tall" onClick={openAlmanac}>
+        <button className="btn btn-ink btn-block btn-tall" onClick={() => openPage(live?.link, t('alm.viewerTitle'))}>
           <Sun /> {t('alm.open')}
         </button>
-      </section>
+      </section>}
 
-      {wp.status === 'fallback' && (
+      {home && !live && (
         <>
           <section className="sect">
             <h2 className="label">{t('alm.recipe')}</h2>
@@ -114,9 +121,9 @@ export default function Almanacco({ go, openAlmanac }) {
         </>
       )}
 
-      <NewsList />
+      <NewsList openPage={openPage} />
 
-      <section className="sect sect-event">
+      {home && <section className="sect sect-event">
         <h2 className="label">{t('alm.nearby')}</h2>
         <p className="sect-title">{next.title}</p>
         <p>{[next.when, next.where].filter(Boolean).join('. ')}</p>
@@ -128,7 +135,7 @@ export default function Almanacco({ go, openAlmanac }) {
           {joined && <Check />}
           {joined ? t('joined') : t('join')}
         </button>
-      </section>
+      </section>}
     </>
   )
 }

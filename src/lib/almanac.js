@@ -1,3 +1,5 @@
+// DEMO MODE ONLY: direct WordPress reads, used when no n8n address is set.
+// With n8n configured (see api.js) the app never calls WordPress directly.
 // Today's Almanac from the team's WordPress (category "Almanacco").
 // If the network fails or nothing is published, the app falls back to
 // the built-in content, so the demo never breaks.
@@ -102,6 +104,8 @@ function toItem(post, idToSlug) {
   return {
     id: 'wp-' + post.id,
     date: post.date,
+    link: post.link,
+    excerpt: parsed.intro,
     tags,
     title: parsed.title,
     intro: parsed.intro,
