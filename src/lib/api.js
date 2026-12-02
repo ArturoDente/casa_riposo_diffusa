@@ -64,10 +64,14 @@ export function getSession() {
   }
 }
 
+// Until n8n's /login also returns "role", use the roles of the demo people
+// in Supabase (3 = Giulia, angioletto · 4 = Marco, coordinatore).
+const ROLE_FALLBACK = { 3: 'angioletto', 4: 'coordinatore' }
+
 function toSession(user) {
   return {
     user_id: user.id,
-    role: user.role || 'ospite',
+    role: user.role || ROLE_FALLBACK[user.id] || 'ospite',
     name: user.name || '',
     surname: user.surname || '',
     city_id: user.city_id ?? null,

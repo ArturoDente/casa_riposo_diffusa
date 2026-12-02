@@ -2,6 +2,7 @@
 import { useStore } from './store'
 
 const en = {
+  'alm.checkedSubAngel': '{angel} knows you are fine.',
   'sent.title': 'Your guardian angels',
   'sent.sub': 'Neighbours who look out for you.',
   'sent.write': 'Write',
@@ -217,6 +218,7 @@ const en = {
 }
 
 const it = {
+  'alm.checkedSubAngel': '{angel} sa che stai bene.',
   'sent.title': 'I tuoi angioletti',
   'sent.sub': 'I vicini che si prendono cura di te.',
   'sent.write': 'Scrivi',

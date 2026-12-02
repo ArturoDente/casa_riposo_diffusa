@@ -399,3 +399,23 @@ export function setAngelName(name) {
     return s
   })
 }
+
+// Show the logged-in person (name from the login answer, family from demo data).
+const DEMO_FAMILY = { 1: { name: 'Anna', rel: 'daughter' }, 2: { name: 'Paolo', rel: 'son' } }
+export function applySession(session) {
+  if (!session) return
+  update((s) => {
+    s.guests = s.guests.map((g) =>
+      g.id === ELDER_ID
+        ? {
+            ...g,
+            name: [session.name, session.surname].filter(Boolean).join(' ') || g.name,
+            family: DEMO_FAMILY[session.user_id] || { name: '', rel: 'other' },
+            address: session.user_id === 1 ? g.address : '',
+            block: session.user_id === 1 ? g.block : '',
+          }
+        : g,
+    )
+    return s
+  })
+}

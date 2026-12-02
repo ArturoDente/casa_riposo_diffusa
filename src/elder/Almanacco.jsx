@@ -55,7 +55,7 @@ export default function Almanacco({ go, openPage }) {
           <Check />
           <p>
             <strong>{t('alm.checked', { time: hhmm(me.lastCheckIn) })}</strong>{' '}
-            {t('alm.checkedSub', { family: me.family.name, angel: me.angel })}
+            {me.family.name ? t('alm.checkedSub', { family: me.family.name, angel: me.angel }) : t('alm.checkedSubAngel', { angel: me.angel })}
             {s.checkinSync === 'sent' && <span className="sync"> {t('sync.sent')}</span>}
             {s.checkinSync === 'failed' && <span className="sync sync-bad"> {t('sync.failed')}</span>}
           </p>

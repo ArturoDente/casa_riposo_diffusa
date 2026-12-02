@@ -148,10 +148,12 @@ export default function Impostazioni({ onLogout }) {
       <section className="sect">
         <h2 className="sect-title">{t('set.network')}</h2>
         <dl className="people">
+          {me.family.name && (
           <div>
-            <dt>{familyLabel(t, me.family)}</dt>
-            <dd>{t('set.family')}</dd>
-          </div>
+              <dt>{familyLabel(t, me.family)}</dt>
+              <dd>{t('set.family')}</dd>
+            </div>
+          )}
           <div>
             <dt>{me.angel}</dt>
             <dd>{t('set.angel')}</dd>

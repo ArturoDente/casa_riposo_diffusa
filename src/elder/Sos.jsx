@@ -59,7 +59,7 @@ export function SosSheet({ onClose }) {
         </>
       ) : (
         <>
-          <p className="sos-q">{t('sos.sent', { family: me.family.name, angel: me.angel })}</p>
+          <p className="sos-q">{t('sos.sent', { family: me.family.name || me.angel, angel: me.family.name ? me.angel : '' }).replace(', ,', ',').replace(',  e', ' e')}</p>
           <p className="sos-sub">{t('sos.stillCall')}</p>
           <a className="sos-main" href="tel:112">
             <Phone /> {t('sos.call')}

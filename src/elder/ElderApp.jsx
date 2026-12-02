@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
-import { useStore, ELDER_ID, applyUser } from '../lib/store'
-import { useHome } from '../lib/api'
+import { useStore, ELDER_ID, applyUser, applySession } from '../lib/store'
+import { useHome, getSession } from '../lib/api'
 import { ALMANAC_URL } from '../lib/almanac'
 import { useT } from '../lib/i18n'
 import { Sun, Bell, People, Gear, Shield } from '../lib/icons'
@@ -44,6 +44,9 @@ export default function ElderApp({ onLogout }) {
   const [sosOpen, setSosOpen] = useState(false)
   const [page, setPage] = useState(null) // { url, title } shown in the in-app viewer
   const home = useHome()
+  useEffect(() => {
+    applySession(getSession())
+  }, [])
   useEffect(() => {
     if (home?.user) applyUser(home.user)
   }, [home])
