@@ -1,0 +1,60 @@
+import { useState } from 'react'
+import { reportScam, ELDER_ID } from '../lib/store'
+import { scamKinds } from '../lib/content'
+import { useT } from '../lib/i18n'
+import { Close, Phone, Shield, Arrow } from '../lib/icons'
+
+// Anti-scam shield: always one tap away, from every screen.
+export default function ScamSheet({ onClose }) {
+  const t = useT()
+  const [sent, setSent] = useState(false)
+
+  return (
+    <div className="sheet-backdrop" role="dialog" aria-modal="true" aria-labelledby="scam-title">
+      <div className="sheet">
+        <div className="sheet-head">
+          <h1 id="scam-title">
+            <Shield /> {t('scam.title')}
+          </h1>
+          <button className="icon-btn" onClick={onClose} aria-label={t('close')}>
+            <Close />
+          </button>
+        </div>
+
+        {!sent ? (
+          <>
+            <p className="lead">{t('scam.what')}</p>
+            <ul className="choices">
+              {scamKinds(t.lang).map((k) => (
+                <li key={k}>
+                  <button
+                    className="choice"
+                    onClick={() => {
+                      reportScam(ELDER_ID, k)
+                      setSent(true)
+                    }}
+                  >
+                    <span>{k}</span>
+                    <Arrow />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </>
+        ) : (
+          <div className="sheet-body" role="status">
+            <p className="sect-title">{t('scam.thanks')}</p>
+            <p>{t('scam.told')}</p>
+            <p className="rule">{t('scam.rule')}</p>
+            <a className="btn btn-danger btn-block btn-tall" href="tel:112">
+              <Phone /> {t('scam.112')}
+            </a>
+            <button className="btn btn-line btn-block" onClick={onClose}>
+              {t('scam.back')}
+            </button>
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}
