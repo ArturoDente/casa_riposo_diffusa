@@ -8,23 +8,23 @@
 
 Il progetto utilizza un'architettura **stateless** e modulare basata su micro-servizi orchestrati tramite webhook:
 
-* **Frontend:** Single Page Application (SPA) sviluppata in **React**, con interfaccia ad alta accessibilità (pulsanti grandi, contrasto elevato, flussi semplificati) e gestione della sessione lato client tramite `localStorage`.
-* **Backend & Orchestrazione:** **n8n Cloud** (`https://clementoni.app.n8n.cloud`), strutturato in workflow indipendenti esposti tramite Webhook REST.
+* **Frontend:** Single Page Application (SPA) sviluppata in **React**, con interfaccia ad alta accessibilità (pulsanti grandi, contrasto elevato, flussi semplificati), gestione della sessione lato client tramite `localStorage` e collegamento diretto alle REST API pubbliche di WordPress per i contenuti editoriali.
+* **Backend & Orchestrazione:** **n8n Cloud** (`https://clementoni.app.n8n.cloud`), strutturato in workflow indipendenti esposti tramite Webhook REST che interagiscono con Supabase.
 * **Database:** **Supabase** (PostgreSQL) per la persistenza dei dati anagrafici, delle relazioni di vicinato, dei check-in giornalieri e delle richieste di aiuto.
-* **CMS / Contenuti Editoriali:** **WordPress** (REST API pubbliche) per l'erogazione dinamica di almanacco, notizie locali e iniziative di gruppo.
+* **CMS / Contenuti Editoriali:** **WordPress** (REST API pubbliche), interrogato direttamente dalla web app React per l'erogazione dinamica di almanacco, notizie locali e iniziative di gruppo.
 
 ```text
 ┌─────────────────┐      HTTPS / JSON      ┌─────────────────┐      SQL / REST      ┌─────────────────┐
 │   React App     │ ◄────────────────────► │   n8n Cloud     │ ◄──────────────────► │    Supabase     │
 │ (localStorage)  │                        │   (Webhooks)    │                      │  (PostgreSQL)   │
-└─────────────────┘                        └────────┬────────┘                      └─────────────────┘
-                                                    │
-                                                    │ WP REST API
-                                                    ▼
-                                           ┌─────────────────┐
-                                           │    WordPress    │
-                                           │   (Contenuti)   │
-                                           └─────────────────┘
+└────────┬────────┘                        └─────────────────┘                      └─────────────────┘
+         │
+         │ WP REST API
+         ▼
+┌─────────────────┐
+│    WordPress    │
+│   (Contenuti)   │
+└─────────────────┘
 ```
 
 ---
@@ -52,7 +52,8 @@ Tutti gli endpoint sono attivi in produzione all'indirizzo base `https://clement
 | 🟢 Attivo | **Check-in Giornaliero** ("Oggi sto bene") | `POST` | `/checkin` | `{ "user_id": 1 }` | `{ "status": "ok", "day": "2026-12-02", "message": "Check-in registrato" }` |
 | 🟢 Attivo | **Vicini Sentinella** | `GET` | `/sentinelle` | Query: `?user_id=1` | `[{ "id": 2, "name": "Luigi", "surname": "Verdi", "contact": "..." }]` |
 | 🟢 Attivo | **Pulsantone Rosso** (Richiesta Aiuto) | `POST` | `/request` | `{ "user_id": 1, "notes": "Testo richiesta" }` | `{ "status": "ok", "request_id": 10, "message": "Richiesta inviata..." }` |
-| 🟡 Planned | **Feed Home** (Almanacco & Notizie) | `GET` | `/home` | Query: `?user_id=1` | `{ "almanacco": [...], "notizie": [...], "gruppi": [...] }` |
+
+> **Nota:** I contenuti editoriali (Almanacco, notizie locali e attività) non passano da n8n, ma vengono recuperati direttamente dalla web app tramite le **WordPress REST API** pubbliche.
 
 ---
 
