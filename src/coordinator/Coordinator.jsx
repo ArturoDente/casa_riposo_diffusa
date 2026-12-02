@@ -123,6 +123,7 @@ export default function Coordinator({ onLogout }) {
         return (
           <section key={e.id} className={`sos-alert ${e.status === 'open' ? 'is-open' : ''}`} role="alert">
             <h2>{t('co.sosTitle', { name: g.name, time: hhmm(e.createdAt) })}</h2>
+            {e.message && <p className="sos-msg">“{e.message}”</p>}
             <p>
               {t('co.sosWho', {
                 address: [g.address, g.block, g.city].filter(Boolean).join(', '),

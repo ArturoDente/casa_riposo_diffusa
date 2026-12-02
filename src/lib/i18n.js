@@ -2,6 +2,17 @@
 import { useStore } from './store'
 
 const en = {
+  'sos.write': 'Write a message to your guardian angels',
+  'sos.placeholder': 'What is happening?',
+  'sos.q1': 'I have fallen',
+  'sos.q2': 'I do not feel well',
+  'sos.q3': 'I need help right now',
+  'sos.q4': 'Someone is at the door',
+  'sos.send': 'Send to my guardian angels',
+  'sos.empty': 'Write a message or tap one above.',
+  'sos.sentTo': 'Message sent to {angel}.',
+  'sos.notSent': 'The message did not go through. Call 112.',
+  'sos.dictate': 'Speak',
   'alm.checkedSubAngel': '{angel} knows you are fine.',
   'sent.title': 'Your guardian angels',
   'sent.sub': 'Neighbours who look out for you.',
@@ -218,6 +229,17 @@ const en = {
 }
 
 const it = {
+  'sos.write': 'Scrivi un messaggio ai tuoi angioletti',
+  'sos.placeholder': 'Cosa sta succedendo?',
+  'sos.q1': 'Sono caduto/a',
+  'sos.q2': 'Non mi sento bene',
+  'sos.q3': 'Ho bisogno di aiuto subito',
+  'sos.q4': 'Qualcuno è alla porta',
+  'sos.send': 'Invia agli angioletti',
+  'sos.empty': 'Scrivi un messaggio o tocca una frase qui sopra.',
+  'sos.sentTo': 'Messaggio inviato a {angel}.',
+  'sos.notSent': 'Il messaggio non è partito. Chiama il 112.',
+  'sos.dictate': 'Parla',
   'alm.checkedSubAngel': '{angel} sa che stai bene.',
   'sent.title': 'I tuoi angioletti',
   'sent.sub': 'I vicini che si prendono cura di te.',

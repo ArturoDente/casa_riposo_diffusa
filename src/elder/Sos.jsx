@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import { useStore, raiseEmergency, ELDER_ID } from '../lib/store'
 import { useT } from '../lib/i18n'
-import { Phone, Close } from '../lib/icons'
+import { canListen, listen } from '../lib/speech'
+import { Phone, Close, Mic } from '../lib/icons'
 import { useClosing } from './ui'
 
-// Round SOS button: opens a confirmation screen, so a pocket tap does nothing.
+// Round SOS button: opens the emergency screen, so a pocket tap sends nothing.
 export function SosButton({ onOpen }) {
   const t = useT()
   return (
@@ -21,8 +22,26 @@ export function SosSheet({ onClose }) {
   const t = useT()
   const me = s.guests.find((g) => g.id === ELDER_ID)
   const [closing, close] = useClosing(onClose, 220)
-  const [sent, setSent] = useState(false)
+  const [msg, setMsg] = useState('')
   const [busy, setBusy] = useState(false)
+  const [result, setResult] = useState(null) // 'sent' | 'failed'
+  const [error, setError] = useState('')
+  const [listening, setListening] = useState(false)
+  const quick = ['sos.q1', 'sos.q2', 'sos.q3', 'sos.q4'].map((k) => t(k))
+
+  const send = async () => {
+    if (!msg.trim()) return setError(t('sos.empty'))
+    setError('')
+    setBusy(true)
+    const [r] = await Promise.all([raiseEmergency(ELDER_ID, msg), new Promise((ok) => setTimeout(ok, 500))])
+    setBusy(false)
+    setResult(r && r.ok !== false ? 'sent' : 'failed')
+  }
+
+  const dictate = () => {
+    setListening(true)
+    listen((text) => setMsg((m) => (m ? m + ' ' : '') + text), () => setListening(false), t.locale)
+  }
 
   return (
     <div className={`sos-screen ${closing ? 'is-closing' : ''}`} role="alertdialog" aria-modal="true" aria-labelledby="sos-title">
@@ -33,34 +52,50 @@ export function SosSheet({ onClose }) {
         </button>
       </div>
 
-      {!sent ? (
+      {!result ? (
         <>
-          <p className="sos-q">{t('sos.what')}</p>
-          <a className="sos-main" href="tel:112">
+          <p className="sos-q">{t('sos.write')}</p>
+          <div className="sos-chips">
+            {quick.map((q) => (
+              <button key={q} className={`sos-chip ${msg === q ? 'is-on' : ''}`} onClick={() => setMsg(q)} disabled={busy}>
+                {q}
+              </button>
+            ))}
+          </div>
+          <div className="sos-write">
+            <textarea
+              value={msg}
+              onChange={(e) => setMsg(e.target.value)}
+              placeholder={t('sos.placeholder')}
+              rows={3}
+              maxLength={280}
+              aria-label={t('sos.write')}
+              disabled={busy}
+            />
+            {canListen() && (
+              <button className="sos-mic" onClick={dictate} disabled={busy || listening} aria-label={t('sos.dictate')}>
+                <Mic /> {listening ? '…' : t('sos.dictate')}
+              </button>
+            )}
+          </div>
+          {error && <p className="sos-err" role="alert">{error}</p>}
+          <button className="sos-main" onClick={send} disabled={busy}>
+            {busy && <span className="spinner spinner-red" aria-hidden="true" />}
+            {busy ? t('sending') : t('sos.send')}
+          </button>
+          <a className="sos-second" href="tel:112">
             <Phone /> {t('sos.call')}
           </a>
-          <button
-            className="sos-second"
-            disabled={busy}
-            onClick={async () => {
-              setBusy(true)
-              raiseEmergency(ELDER_ID)
-              await new Promise((r) => setTimeout(r, 600))
-              setBusy(false)
-              setSent(true)
-            }}
-          >
-            {busy && <span className="spinner" aria-hidden="true" />}
-            {busy ? t('sending') : t('sos.alert')}
-          </button>
-          <button className="sos-cancel" onClick={close}>
+          <button className="sos-cancel" onClick={close} disabled={busy}>
             {t('sos.cancel')}
           </button>
         </>
       ) : (
         <>
-          <p className="sos-q">{t('sos.sent', { family: me.family.name || me.angel, angel: me.family.name ? me.angel : '' }).replace(', ,', ',').replace(',  e', ' e')}</p>
-          <p className="sos-sub">{t('sos.stillCall')}</p>
+          <p className="sos-q" role="status">
+            {result === 'sent' ? t('sos.sentTo', { angel: me.angel }) : t('sos.notSent')}
+          </p>
+          <p className="sos-quote">“{msg}”</p>
           <a className="sos-main" href="tel:112">
             <Phone /> {t('sos.call')}
           </a>

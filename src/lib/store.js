@@ -347,16 +347,21 @@ export function setLocation(patch) {
   })
 }
 
-// SOS: alerts family, neighbour on watch and coordinator. 112 is always offered first.
-export function raiseEmergency(guestId) {
-  notifyN8n('sos', { guest: guestInfo(guestId) })
-  postRequest('sos', 'SOS: richiesta di aiuto urgente')
+// SOS: a short message to all the guest's angioletti (n8n POST /request).
+// Returns the n8n result so the screen can confirm only when it really arrived.
+export function raiseEmergency(guestId, message = '') {
+  const text = message.trim() || 'SOS'
+  notifyN8n('sos', { guest: guestInfo(guestId), message: text })
   update((s) => {
-    if (!s.emergencies.some((e) => e.guestId === guestId && e.status !== 'closed')) {
-      s.emergencies.unshift({ id: uid(), guestId, createdAt: new Date().toISOString(), status: 'open' })
+    const open = s.emergencies.find((e) => e.guestId === guestId && e.status !== 'closed')
+    if (open) {
+      s.emergencies = s.emergencies.map((e) => (e === open ? { ...e, message: text, createdAt: new Date().toISOString(), status: 'open' } : e))
+    } else {
+      s.emergencies.unshift({ id: uid(), guestId, message: text, createdAt: new Date().toISOString(), status: 'open' })
     }
     return s
   })
+  return postRequest('sos', 'SOS: ' + text)
 }
 
 export function setEmergency(id, status) {
